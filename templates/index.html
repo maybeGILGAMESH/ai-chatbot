@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chatbot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-comments"></i> Conversations</h3>
+                <button id="newChatBtn" class="btn btn-primary btn-small">
+                    <i class="fas fa-plus"></i> New Chat
+                </button>
+            </div>
+            <div class="sidebar-content">
+                <div class="search-container">
+                    <div class="search-input-wrapper">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" id="searchInput" placeholder="Search conversations..." class="search-input">
+                        <button id="clearSearchBtn" class="clear-search-btn" style="display: none;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="conversationsList" class="conversations-list">
+                    <div class="loading">
+                        <i class="fas fa-spinner fa-spin"></i> Loading...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-content">
+                    <button id="sidebarToggle" class="btn btn-secondary btn-small">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1><i class="fas fa-robot"></i> <span id="botName">AI Chatbot</span></h1>
+                    <div class="header-actions">
+                        <button id="settingsBtn" class="btn btn-settings" title="Settings">
+                            <i class="fas fa-cog"></i> Settings
+                        </button>
+                        <button id="clearBtn" class="btn btn-secondary" title="Clear Chat">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                        <button id="infoBtn" class="btn btn-info" title="Model Info">
+                            <i class="fas fa-info-circle"></i> Info
+                        </button>
+                        <button id="logoutBtn" class="btn btn-danger" title="Logout">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+        <!-- Chat Container -->
+        <div class="chat-container">
+            <div id="chatMessages" class="chat-messages">
+                <div class="message bot-message">
+                    <div class="message-avatar">
+                        <img id="botAvatar" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzIiIGZpbGw9IiM2NjdlZWEiLz4KPHN2ZyB4PSIxNiIgeT0iMTYiIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIj4KPHBhdGggZD0iTTEyIDEyQzE0LjIwOTEgMTIgMTYgMTAuMjA5MSAxNiA4QzE2IDUuNzkwODYgMTQuMjA5MSA0IDEyIDRDOS43OTA4NiA0IDggNS43OTA4NiA4IDhDOCAxMC4yMDkxIDkuNzkwODYgMTIgMTIgMTJaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMTIgMTRDOC42ODYyOSAxNCA2IDE2LjY4NjMgNiAyMEgxOEMxOCAxNi42ODYzIDE1LjMxMzcgMTQgMTIgMTRaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4KPC9zdmc+" alt="Bot Avatar" class="bot-avatar-img">
+                    </div>
+                    <div class="message-content">
+                        <div class="message-text">
+                            Hello! I'm your AI assistant. How can I help you today?
+                        </div>
+                        <div class="message-time" id="welcomeTime"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="typingIndicator" class="typing-indicator" style="display: none;">
+                <div class="message bot-message">
+                    <div class="message-avatar">
+                        <img id="botAvatar" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzIiIGZpbGw9IiM2NjdlZWEiLz4KPHN2ZyB4PSIxNiIgeT0iMTYiIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIj4KPHBhdGggZD0iTTEyIDEyQzE0LjIwOTEgMTIgMTYgMTAuMjA5MSAxNiA4QzE2IDUuNzkwODYgMTQuMjA5MSA0IDEyIDRDOS43OTA4NiA0IDggNS43OTA4NiA4IDhDOCAxMC4yMDkxIDkuNzkwODYgMTIgMTIgMTJaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMTIgMTRDOC42ODYyOSAxNCA2IDE2LjY4NjMgNiAyMEgxOEMxOCAxNi42ODYzIDE1LjMxMzcgMTQgMTIgMTRaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4KPC9zdmc+" alt="Bot Avatar" class="bot-avatar-img">
+                    </div>
+                    <div class="message-content">
+                        <div class="typing-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <textarea 
+                    id="messageInput" 
+                    placeholder="Type your message here..." 
+                    rows="1"
+                    maxlength="2000"
+                ></textarea>
+                <button id="sendBtn" class="btn btn-primary" disabled>
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+            <div class="input-footer">
+                <span class="char-count">0/2000</span>
+                <span class="shortcuts">Press Enter to send, Shift+Enter for new line</span>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-cog"></i> Chatbot Settings</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <h3><i class="fas fa-user-circle"></i> Character & Personality</h3>
+                    
+                    <div class="setting-group">
+                        <label for="botNameInput">Bot Name:</label>
+                        <input type="text" id="botNameInput" placeholder="Enter bot name" value="AI Assistant">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label for="personaSelect">Persona:</label>
+                        <select id="personaSelect">
+                            <option value="Аня — поддерживающая собеседница">Аня — поддерживающая собеседница</option>
+                            <option value="Алина — креативный помощник">Алина — креативный помощник</option>
+                            <option value="Андрей — технический эксперт">Андрей — технический эксперт</option>
+                            <option value="Алекс — дружелюбный наставник">Алекс — дружелюбный наставник</option>
+                            <option value="Мария — аналитический консультант">Мария — аналитический консультант</option>
+                            <option value="Дмитрий — юмористический собеседник">Дмитрий — юмористический собеседник</option>
+                            <option value="custom">Custom (enter below)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="setting-group" id="customPersonaGroup" style="display: none;">
+                        <label for="customPersona">Custom Persona:</label>
+                        <textarea id="customPersona" placeholder="Describe your custom persona..." rows="3"></textarea>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3><i class="fas fa-user-circle"></i> Bot Avatar</h3>
+                    <div class="avatar-selection">
+                        <div class="current-avatar">
+                            <img id="currentAvatarPreview" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzIiIGZpbGw9IiM2NjdlZWEiLz4KPHN2ZyB4PSIxNiIgeT0iMTYiIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIj4KPHBhdGggZD0iTTEyIDEyQzE0LjIwOTEgMTIgMTYgMTAuMjA5MSAxNiA4QzE2IDUuNzkwODYgMTQuMjA5MSA0IDEyIDRDOS43OTA4NiA0IDggNS43OTA4NiA4IDhDOCAxMC4yMDkxIDkuNzkwODYgMTIgMTIgMTJaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMTIgMTRDOC42ODYyOSAxNCA2IDE2LjY4NjMgNiAyMEgxOEMxOCAxNi42ODYzIDE1LjMxMzcgMTQgMTIgMTRaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4KPC9zdmc+" alt="Current Avatar" class="avatar-preview">
+                            <span class="avatar-label">Current Avatar</span>
+                        </div>
+                        
+                        <div class="avatar-options">
+                            <h4>Choose Avatar:</h4>
+                            <div class="avatar-grid" id="avatarGrid">
+                                <!-- Predefined avatars will be loaded here -->
+                            </div>
+                            
+                            <div class="custom-avatar-upload">
+                                <label for="avatarUpload" class="upload-btn">
+                                    <i class="fas fa-upload"></i> Upload Custom Avatar
+                                </label>
+                                <input type="file" id="avatarUpload" accept="image/*" style="display: none;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3><i class="fas fa-sliders-h"></i> Response Style</h3>
+                    
+                    <div class="setting-group">
+                        <label>Response Style Weights:</label>
+                        <div class="slider-group">
+                            <div class="slider-item">
+                                <label>Empathy</label>
+                                <input type="range" id="empathySlider" min="0" max="1" step="0.1" value="0.8">
+                                <span id="empathyValue">0.8</span>
+                            </div>
+                            <div class="slider-item">
+                                <label>Wit/Humor</label>
+                                <input type="range" id="witSlider" min="0" max="1" step="0.1" value="0.3">
+                                <span id="witValue">0.3</span>
+                            </div>
+                            <div class="slider-item">
+                                <label>Directness</label>
+                                <input type="range" id="directSlider" min="0" max="1" step="0.1" value="0.5">
+                                <span id="directValue">0.5</span>
+                            </div>
+                            <div class="slider-item">
+                                <label>Coaching</label>
+                                <input type="range" id="coachSlider" min="0" max="1" step="0.1" value="0.6">
+                                <span id="coachValue">0.6</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label for="temperatureSlider">Creativity (Temperature):</label>
+                        <div class="slider-item">
+                            <input type="range" id="temperatureSlider" min="0" max="1" step="0.1" value="0.4">
+                            <span id="temperatureValue">0.4</span>
+                        </div>
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label for="responseCount">Number of Response Options:</label>
+                        <select id="responseCount">
+                            <option value="1">1 (Direct response)</option>
+                            <option value="2">2 options</option>
+                            <option value="3">3 options</option>
+                            <option value="4" selected>4 options</option>
+                            <option value="5">5 options</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="settings-actions">
+                    <button id="saveSettings" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Settings
+                    </button>
+                    <button id="resetSettings" class="btn btn-secondary">
+                        <i class="fas fa-undo"></i> Reset to Default
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div id="infoModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Model Information</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="modelInfo">
+                    <div class="loading">
+                        <i class="fas fa-spinner fa-spin"></i> Loading...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Toast -->
+    <div id="errorToast" class="toast error" style="display: none;">
+        <div class="toast-content">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span id="errorMessage"></span>
+        </div>
+        <button class="toast-close">&times;</button>
+    </div>
+
+    <!-- Success Toast -->
+    <div id="successToast" class="toast success" style="display: none;">
+        <div class="toast-content">
+            <i class="fas fa-check-circle"></i>
+            <span id="successMessage"></span>
+        </div>
+        <button class="toast-close">&times;</button>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
